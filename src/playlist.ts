@@ -13,6 +13,10 @@ export function extractVideoId(url: string): string | null {
   if (beMatch) return beMatch[1];
   const vMatch = trimmed.match(/(?:v=)([a-zA-Z0-9_-]{11})/);
   if (vMatch) return vMatch[1];
+  const shortsMatch = trimmed.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+  if (shortsMatch) return shortsMatch[1];
+  const embedMatch = trimmed.match(/(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (embedMatch) return embedMatch[1];
   return null;
 }
 

@@ -55,15 +55,22 @@
       <h2>Host</h2>
       <div class="host-toggle">
         <input type="checkbox" id="hostCheck" />
-        <label for="hostCheck">Làm host (chỉ host có thể xóa video đã phát)</label>
+        <label for="hostCheck">Làm host</label>
       </div>
       <ul class="host-list" id="hostList"></ul>
     </div>
   </div>
 
+  <script>
+    window.__ytReadyPending = false;
+    window.onYouTubeIframeAPIReady = function () {
+      if (window.__ytReadyCallback) window.__ytReadyCallback();
+      else window.__ytReadyPending = true;
+    };
+  </script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    (function () {
+    function init() {
       const API = "/api/playlist";
       const HOST_API = "/api/host";
       let player = null;
@@ -71,7 +78,12 @@
       let currentItem = null;
       let pollTimer = null;
       let amPrimaryHost = false;
+      let amHost = false;
       let hostsList = [];
+      /** Non-host: tránh load lại video vừa end khi sync. Lưu item.id (không phải videoId). */
+      let lastEndedItemId = null;
+      /** Số lần còn lại retry auto-play cho host sau khi refresh (trong vòng 10s). */
+      let hostAutoPlayRetries = 10;
 
       function extractVideoIdFromUrl(url) {
         const t = (url || "").trim();
@@ -79,33 +91,77 @@
         if (be) return be[1];
         const v = t.match(/(?:v=)([a-zA-Z0-9_-]{11})/);
         if (v) return v[1];
+        const shorts = t.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+        if (shorts) return shorts[1];
+        const embed = t.match(/(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+        if (embed) return embed[1];
         return null;
       }
 
-      window.onYouTubeIframeAPIReady = function () {
+      function tryPlayCurrent() {
+        if (!currentItem || !player || !player.loadVideoById) return;
+        player.loadVideoById(currentItem.videoId);
+      }
+
+      function tryStartPlayback() {
+        if (currentItem) tryPlayCurrent();
+        else if (playlist.length > 0) playNext();
+      }
+
+      function doAppInit() {
+        (async function () {
+          await Promise.all([fetchPlaylist(), fetchHosts()]);
+          if (amPrimaryHost && playlist.length > 0) {
+            tryStartPlayback();
+          }
+        })();
+        startPolling();
+        [1000, 2000, 3500, 5000].forEach(function (ms) {
+          setTimeout(function () {
+            if (amPrimaryHost && playlist.length > 0 && (!currentItem || (player && player.getPlayerState && player.getPlayerState() === -1))) {
+              tryStartPlayback();
+            }
+          }, ms);
+        });
+      }
+
+      window.__ytReadyCallback = function () {
         player = new YT.Player("player", {
           height: "390",
           width: "640",
           videoId: "",
           events: {
             onStateChange: onPlayerStateChange,
+            onReady: function () {
+              tryStartPlayback();
+            },
           },
         });
-        if (currentItem && player.loadVideoById) player.loadVideoById(currentItem.videoId);
-        else if (!currentItem && playlist.length > 0) playNext();
+        doAppInit();
       };
+      if (window.__ytReadyPending) {
+        window.__ytReadyPending = false;
+        window.__ytReadyCallback();
+      }
 
-      function onPlayerStateChange(event) {
-        if (event.data === YT.PlayerState.ENDED) {
-          if (currentItem && amPrimaryHost) {
-            fetch(API + "/" + encodeURIComponent(currentItem.id), { method: "DELETE", credentials: "include" }).catch(() => {});
-            currentItem = null;
+      async function onPlayerStateChange(event) {
+        if (event.data !== YT.PlayerState.ENDED) return;
+        if (currentItem && amPrimaryHost) {
+          const itemId = currentItem.id;
+          currentItem = null;
+          lastEndedItemId = null;
+          try {
+            await fetch(API + "/" + encodeURIComponent(itemId), { method: "DELETE", credentials: "include" });
+            await fetchPlaylist();
             playNext();
-          } else {
-            currentItem = null;
-            renderQueue();
-            fetchPlaylist();
+          } catch (err) {
+            console.error("DELETE/playNext failed", err);
           }
+        } else {
+          if (currentItem) lastEndedItemId = currentItem.id;
+          currentItem = null;
+          renderQueue();
+          fetchPlaylist();
         }
       }
 
@@ -121,38 +177,55 @@
         renderQueue();
       }
 
-      function fetchPlaylist() {
-        return fetch(API, { credentials: "include" })
-          .then((r) => r.json())
-          .then((data) => {
-            playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
-            if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
-              currentItem = null;
+      async function fetchPlaylist() {
+        try {
+          const r = await fetch(API, { credentials: "include" });
+          const data = await r.json();
+          playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
+          if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
+            currentItem = null;
+            if (amPrimaryHost) playNext();
+          }
+          if (!currentItem && playlist.length > 0) {
+            if (amPrimaryHost) {
               playNext();
+            } else {
+              const head = playlist[0];
+              if (head.id !== lastEndedItemId) {
+                currentItem = head;
+                lastEndedItemId = null;
+                if (player && player.loadVideoById) player.loadVideoById(head.videoId);
+              }
+              renderQueue();
             }
-            if (!currentItem && playlist.length > 0) playNext();
+          } else {
             renderQueue();
-          })
-          .catch(() => {});
+          }
+          if (amPrimaryHost && playlist.length > 0) {
+            tryStartPlayback();
+          } else if (player && player.getPlayerState && player.getPlayerState() === -1 && playlist.length > 0 && currentItem) {
+            tryPlayCurrent();
+          }
+        } catch (_) {}
       }
 
       function syncPlaylist() {
         fetchPlaylist();
       }
 
-      let amHost = false;
-
-      function fetchHosts() {
-        return fetch(HOST_API, { credentials: "include" })
-          .then((r) => r.json())
-          .then((data) => {
-            hostsList = data.hosts || [];
-            amPrimaryHost = Boolean(data.amPrimaryHost);
-            amHost = Boolean(data.amHost);
-            renderHostList();
-            document.getElementById("hostCheck").checked = amHost;
-          })
-          .catch(() => {});
+      async function fetchHosts() {
+        try {
+          const r = await fetch(HOST_API, { credentials: "include" });
+          const data = await r.json();
+          hostsList = data.hosts || [];
+          amPrimaryHost = Boolean(data.amPrimaryHost);
+          amHost = Boolean(data.amHost);
+          renderHostList();
+          document.getElementById("hostCheck").checked = amHost;
+          if (amPrimaryHost && playlist.length > 0) {
+            tryStartPlayback();
+          }
+        } catch (_) {}
       }
 
       function renderHostList() {
@@ -171,6 +244,13 @@
         pollTimer = setInterval(function () {
           syncPlaylist();
           fetchHosts();
+          if (hostAutoPlayRetries > 0 && amPrimaryHost && playlist.length > 0 && player) {
+            var state = (player.getPlayerState && player.getPlayerState()) || -1;
+            if (!currentItem || state === -1) {
+              tryStartPlayback();
+              hostAutoPlayRetries--;
+            }
+          }
         }, 1000);
       }
 
@@ -207,17 +287,21 @@
         });
       }
 
-      function removeVideo(id) {
-        fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" })
-          .then((r) => {
-            if (r.status === 403) return r.json().then((d) => Promise.reject(d));
-            if (!r.ok) return Promise.reject(new Error("Xóa thất bại."));
-            return fetchPlaylist();
-          })
-          .catch((err) => alert(err.error || err.message || "Chỉ người thêm mới có thể xóa."));
+      async function removeVideo(id) {
+        try {
+          const r = await fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" });
+          if (r.status === 403) {
+            const d = await r.json();
+            throw d;
+          }
+          if (!r.ok) throw new Error("Xóa thất bại.");
+          await fetchPlaylist();
+        } catch (err) {
+          alert(err.error || err.message || "Chỉ người thêm hoặc host chính mới có thể xóa.");
+        }
       }
 
-      function addVideo(priority) {
+      async function addVideo(priority) {
         const input = document.getElementById("urlInput");
         const url = (input.value || "").trim();
         if (!url) return;
@@ -231,45 +315,50 @@
           body.priority = true;
           body.afterAddedAt = currentItem.addedAt;
         }
-        fetch(API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          credentials: "include",
-        })
-          .then((r) => {
-            if (!r.ok) return r.json().then((d) => Promise.reject(d));
-            input.value = "";
-            return fetchPlaylist();
-          })
-          .catch((err) => alert(err.error || "Thêm thất bại."));
+        try {
+          const r = await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            credentials: "include",
+          });
+          if (!r.ok) {
+            const d = await r.json();
+            throw d;
+          }
+          input.value = "";
+          await fetchPlaylist();
+        } catch (err) {
+          alert(err.error || "Thêm thất bại.");
+        }
       }
 
       document.getElementById("addBtn").addEventListener("click", () => addVideo(false));
       document.getElementById("urlInput").addEventListener("keydown", (e) => {
-        if (e.ctrlKey && e.key === "Enter") {
-          e.preventDefault();
-          addVideo(true);
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (e.ctrlKey) addVideo(true);
+        else addVideo(false);
+      });
+
+      document.getElementById("hostCheck").addEventListener("change", async function () {
+        const hostCheckEl = this;
+        const wasChecked = hostCheckEl.checked;
+        const url = wasChecked ? HOST_API + "/join" : HOST_API + "/leave";
+        try {
+          const r = await fetch(url, { method: "POST", credentials: "include" });
+          if (!r.ok) throw new Error("Request failed");
+          const data = await r.json();
+          hostsList = data.hosts || [];
+          amPrimaryHost = Boolean(data.amPrimaryHost);
+          amHost = Boolean(data.amHost);
+          renderHostList();
+        } catch (_) {
+          hostCheckEl.checked = !wasChecked;
         }
       });
-
-      document.getElementById("hostCheck").addEventListener("change", function () {
-        const url = this.checked ? HOST_API + "/join" : HOST_API + "/leave";
-        fetch(url, { method: "POST", credentials: "include" })
-          .then((r) => r.json())
-          .then((data) => {
-            hostsList = data.hosts || [];
-            amPrimaryHost = Boolean(data.amPrimaryHost);
-            amHost = Boolean(data.amHost);
-            renderHostList();
-          })
-          .catch(() => {});
-      });
-
-      fetchPlaylist();
-      fetchHosts();
-      startPolling();
-    })();
+    };
+    document.addEventListener("DOMContentLoaded", init);
   </script>
 </body>
 </html>

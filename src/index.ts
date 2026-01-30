@@ -10,7 +10,7 @@ import {
 import { getHosts, joinHost, leaveHost, isPrimaryHost, isHost } from "./hosts";
 
 const app = express();
-const PORT = process.env.PORT ?? 3000;
+const PORT = process.env.PORT ?? 9080;
 
 type RequestWithSid = Request & { sid: string };
 

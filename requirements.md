@@ -7,7 +7,7 @@
 
 ## 2. Playlist YouTube
 
-- **Trình phát:** Một playlist YouTube có thể **tự phát video tiếp theo** khi video hiện tại kết thúc.
+- **Trình phát:** Một playlist YouTube; **chỉ host chính** mới tự phát video tiếp theo khi video hiện tại kết thúc (client khác đồng bộ theo playlist).
 - **Thêm video:** Mọi người dùng có thể thêm link YouTube vào playlist (ô nhập + nút Thêm).
 - **Thứ tự:** Các item trong playlist sắp theo **timestamp lúc thêm** (`addedAt`).
 - **Chức năng ẩn Ctrl+Enter:** Khi thêm video bằng **Ctrl+Enter** (thay vì nút Thêm), video đó có `addedAt = timestamp của video đang phát + 1 ms` → phát ngay sau video hiện tại. Chức năng này **ẩn**, không có dấu vết (placeholder, hint) trên giao diện.
@@ -22,7 +22,7 @@
 
 ## 4. Host
 
-- **Mọi người** mở app đều có thể phát video và tự động chuyển video tiếp theo khi hết.
+- **Chỉ host chính** mới có thể **tự động play video**: khi video kết thúc (ENDED), chỉ client của host chính gọi DELETE và phát video tiếp theo; client khác chỉ đồng bộ theo playlist (hiển thị và load video khi head đổi sau khi host chính đã xóa).
 - **Chỉ một người duy nhất là host chính** có thể xóa video đã phát khỏi playlist (gọi DELETE khi ENDED).
 - **Giao diện:** Một **nút tick (checkbox) Host** — “Làm host (chỉ host có thể xóa video đã phát)”.
   - **Bật host:** Người **đầu tiên** bật nút host trở thành **host chính** (chủ phòng). Có thể có nhiều người bật host (vào danh sách host), nhưng chỉ người vào đầu tiên là host chính.
