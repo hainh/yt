@@ -207,6 +207,36 @@
       pointer-events: none;
       left: -9999px;
     }
+
+    .loading-overlay {
+      display: none; /* mặc định ẩn */
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.7);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .loading-overlay.visible {
+      display: flex;
+    }
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #333;
+      border-top-color: #065fd4;
+      border-radius: 50%;
+      animation: loading-spin 0.8s linear infinite;
+    }
+    @keyframes loading-spin {
+      to { transform: rotate(360deg); }
+    }
+    .loading-text {
+      color: #ccc;
+      font-size: 14px;
+    }
   </style>
 </head>
 
@@ -235,6 +265,10 @@
         <label for="hostCheck">Làm host</label>
       </div>
       <ul class="host-list" id="hostList"></ul>
+    </div>
+    <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+      <div class="loading-spinner"></div>
+      <span class="loading-text">Đang kiểm tra video…</span>
     </div>
   </div>
 
@@ -526,10 +560,15 @@
         alert("Link YouTube không hợp lệ.");
         return;
       }
-      let isAvailable = await testVideoId(videoId);
-      if (!isAvailable) {
-        alert("Video không thể nhúng ngoài YouTube, vui lòng thử link khác.");
-        return;
+      try {
+        showLoading();
+        let isAvailable = await testVideoId(videoId);
+        if (!isAvailable) {
+          alert("Video không thể nhúng ngoài YouTube, vui lòng thử link khác.");
+          return;
+        }
+      } finally {
+        hideLoading();
       }
       const body = { url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId };
       if (priority && currentItem) {
@@ -578,6 +617,19 @@
         hostCheckEl.checked = !wasChecked;
       }
     });
+    var loadingEl = document.getElementById("loadingOverlay");
+    function showLoading() {
+      if (loadingEl) {
+        loadingEl.classList.add("visible");
+        loadingEl.setAttribute("aria-hidden", "false");
+      }
+    }
+    function hideLoading() {
+      if (loadingEl) {
+        loadingEl.classList.remove("visible");
+        loadingEl.setAttribute("aria-hidden", "true");
+      }
+    }
   </script>
   <script src="https://www.youtube.com/iframe_api"></script>
 </body>
