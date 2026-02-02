@@ -1,44 +1,221 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouTube Playlist</title>
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { font-size: 1.25rem; margin-bottom: 12px; }
-    .player-wrap { position: relative; padding-bottom: 56.25%; height: 0; background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
-    .player-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-    .add-row { display: flex; gap: 8px; margin-bottom: 16px; }
-    .add-row input { flex: 1; padding: 10px 12px; border: 1px solid #333; border-radius: 6px; background: #222; color: #eee; font-size: 14px; }
-    .add-row input:focus { outline: none; border-color: #065fd4; }
-    .add-row button { padding: 10px 20px; border: none; border-radius: 6px; background: #065fd4; color: #fff; font-weight: 500; cursor: pointer; }
-    .add-row button:hover { background: #0550b8; }
-    .queue { margin-top: 16px; }
-    .queue h2 { font-size: 0.95rem; color: #aaa; margin-bottom: 8px; }
-    .queue ul { list-style: none; padding: 0; margin: 0; }
-    .queue li { padding: 8px 12px; background: #1a1a1a; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    .queue li.playing { border-left: 3px solid #065fd4; }
-    .queue .thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
-    .queue .title { flex: 1; font-size: 13px; }
-    .queue .btn-remove { padding: 6px 10px; border: none; border-radius: 4px; background: #c00; color: #fff; font-size: 12px; cursor: pointer; flex-shrink: 0; }
-    .queue .btn-remove:hover { background: #a00; }
-    .empty { color: #666; padding: 16px; text-align: center; }
-    .host-section { margin-top: 20px; padding: 12px; background: #1a1a1a; border-radius: 8px; }
-    .host-section h2 { font-size: 0.95rem; color: #aaa; margin: 0 0 8px 0; }
-    .host-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .host-toggle input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
-    .host-toggle label { cursor: pointer; font-size: 14px; }
-    .host-list { list-style: none; padding: 0; margin: 0; font-size: 13px; color: #ccc; }
-    .host-list li { padding: 4px 0; display: flex; align-items: center; gap: 8px; }
-    .host-list .primary { color: #065fd4; font-weight: 500; }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #111;
+      color: #eee;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+
+    .player-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .player-wrap iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #222;
+      color: #eee;
+      font-size: 14px;
+    }
+
+    .add-row input:focus {
+      outline: none;
+      border-color: #065fd4;
+    }
+
+    .add-row button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #065fd4;
+      color: #fff;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .add-row button:hover {
+      background: #0550b8;
+    }
+
+    .queue {
+      margin-top: 16px;
+    }
+
+    .queue h2 {
+      font-size: 0.95rem;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .queue ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .queue li {
+      padding: 8px 12px;
+      background: #1a1a1a;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .queue li.playing {
+      border-left: 3px solid #065fd4;
+    }
+
+    .queue .thumb {
+      width: 120px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .queue .title {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .queue .btn-remove {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      background: #c00;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .queue .btn-remove:hover {
+      background: #a00;
+    }
+
+    .empty {
+      color: #666;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .host-section {
+      margin-top: 20px;
+      padding: 12px;
+      background: #1a1a1a;
+      border-radius: 8px;
+    }
+
+    .host-section h2 {
+      font-size: 0.95rem;
+      color: #aaa;
+      margin: 0 0 8px 0;
+    }
+
+    .host-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .host-toggle input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .host-toggle label {
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .host-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+      color: #ccc;
+    }
+
+    .host-list li {
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .host-list .primary {
+      color: #065fd4;
+      font-weight: 500;
+    }
+
+    #test-vid {
+      position: relative;
+    }
+    #test-vid-content {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      left: -9999px;
+    }
   </style>
 </head>
+
 <body>
   <div class="container">
     <h1>YouTube Playlist</h1>
+    <p id="test-vid">
+      <div id="test-vid-content"></div>
+    </p>
     <div class="player-wrap">
       <div id="player"></div>
     </div>
@@ -62,303 +239,347 @@
   </div>
 
   <script>
-    window.__ytReadyPending = false;
-    window.onYouTubeIframeAPIReady = function () {
-      if (window.__ytReadyCallback) window.__ytReadyCallback();
-      else window.__ytReadyPending = true;
-    };
-  </script>
-  <script src="https://www.youtube.com/iframe_api"></script>
-  <script>
-    function init() {
-      const API = "/api/playlist";
-      const HOST_API = "/api/host";
-      let player = null;
-      let playlist = [];
-      let currentItem = null;
-      let pollTimer = null;
-      let amPrimaryHost = false;
-      let amHost = false;
-      let hostsList = [];
-      /** Non-host: tránh load lại video vừa end khi sync. Lưu item.id (không phải videoId). */
-      let lastEndedItemId = null;
-      /** Số lần còn lại retry auto-play cho host sau khi refresh (trong vòng 10s). */
-      let hostAutoPlayRetries = 10;
-
-      function extractVideoIdFromUrl(url) {
-        const t = (url || "").trim();
-        const be = t.match(/(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-        if (be) return be[1];
-        const v = t.match(/(?:v=)([a-zA-Z0-9_-]{11})/);
-        if (v) return v[1];
-        const shorts = t.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
-        if (shorts) return shorts[1];
-        const embed = t.match(/(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
-        if (embed) return embed[1];
-        return null;
-      }
-
-      function tryPlayCurrent() {
-        if (!currentItem || !player || !player.loadVideoById) return;
-        player.loadVideoById(currentItem.videoId);
-      }
-
-      function tryStartPlayback() {
-        if (currentItem) tryPlayCurrent();
-        else if (playlist.length > 0) playNext();
-      }
-
-      function doAppInit() {
-        (async function () {
-          await Promise.all([fetchPlaylist(), fetchHosts()]);
-          if (amPrimaryHost && playlist.length > 0) {
-            tryStartPlayback();
+    function testVideoId(videoId) {
+      return new Promise(async (resolve, reject) => {
+        if (!player) {
+          return resolve(false);
+        }
+        let timeout = setTimeout(() => {
+          timeout = null;
+          destroy();
+          return resolve(false);
+        }, 5000);
+        function destroy() {
+          if (testPlayer) {
+            testPlayer.destroy();
+            testPlayer = null;
           }
-        })();
-        startPolling();
-        [1000, 2000, 3500, 5000].forEach(function (ms) {
-          setTimeout(function () {
-            if (amPrimaryHost && playlist.length > 0 && (!currentItem || (player && player.getPlayerState && player.getPlayerState() === -1))) {
-              tryStartPlayback();
-            }
-          }, ms);
-        });
-      }
-
-      window.__ytReadyCallback = function () {
-        player = new YT.Player("player", {
-          height: "390",
-          width: "640",
-          videoId: "",
+          if (timeout) {
+            clearTimeout(timeout);
+            timeout = null;
+          }
+        }
+        let testPlayer = new YT.Player("test-vid-content", {
+          height: "1",
+          width: "1",
+          videoId: videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            showinfo: 0,
+            mute: 1,
+          },
           events: {
-            onStateChange: onPlayerStateChange,
-            onReady: function () {
-              tryStartPlayback();
+            onReady: (e) => {
+              e.target.mute();
+              e.target.playVideo();
+            },
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) {
+                destroy();
+                return resolve(true);
+              }
+            },
+            onError: (event) => {
+              destroy();
+              return resolve(false);
             },
           },
         });
-        doAppInit();
-      };
-      if (window.__ytReadyPending) {
-        window.__ytReadyPending = false;
-        window.__ytReadyCallback();
-      }
+        // testPlayer.loadVideoById(videoId);
+      });
+    }
+  </script>
+  <script>
+    const API = "/api/playlist";
+    const HOST_API = "/api/host";
+    let player = null;
+    let playlist = [];
+    let currentItem = null;
+    let pollTimer = null;
+    let amPrimaryHost = false;
+    let amHost = false;
+    let hostsList = [];
+    /** Non-host: tránh load lại video vừa end khi sync. Lưu item.id (không phải videoId). */
+    let lastEndedItemId = null;
+    /** Số lần còn lại retry auto-play cho host sau khi refresh (trong vòng 10s). */
+    let hostAutoPlayRetries = 10;
+    let playingVideoId = null;
 
-      async function onPlayerStateChange(event) {
-        if (event.data !== YT.PlayerState.ENDED) return;
-        if (currentItem && amPrimaryHost) {
-          const itemId = currentItem.id;
-          currentItem = null;
-          lastEndedItemId = null;
-          try {
-            await fetch(API + "/" + encodeURIComponent(itemId), { method: "DELETE", credentials: "include" });
-            await fetchPlaylist();
-            playNext();
-          } catch (err) {
-            console.error("DELETE/playNext failed", err);
-          }
-        } else {
-          if (currentItem) lastEndedItemId = currentItem.id;
-          currentItem = null;
-          renderQueue();
-          fetchPlaylist();
+    function extractVideoIdFromUrl(url) {
+      const t = (url || "").trim();
+      const be = t.match(/(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (be) return be[1];
+      const v = t.match(/(?:v=)([a-zA-Z0-9_-]{11})/);
+      if (v) return v[1];
+      const shorts = t.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      if (shorts) return shorts[1];
+      const embed = t.match(/(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      if (embed) return embed[1];
+      return null;
+    }
+
+    function tryPlayCurrent() {
+      if (!currentItem || !player || !player.loadVideoById || currentItem.videoId === playingVideoId) return;
+      playingVideoId = currentItem.videoId;
+      player.loadVideoById(currentItem.videoId);
+    }
+
+    function tryStartPlayback() {
+      if (currentItem) tryPlayCurrent();
+      else if (playlist.length > 0) playNext();
+    }
+
+    function doAppInit() {
+      (async function () {
+        await Promise.all([fetchPlaylist(), fetchHosts()]);
+        if (amPrimaryHost && playlist.length > 0) {
+          tryStartPlayback();
         }
-      }
+      })();
+      startPolling();
+    }
 
-      function playNext() {
-        if (playlist.length === 0) {
-          currentItem = null;
-          renderQueue();
-          return;
-        }
-        const next = playlist[0];
-        currentItem = next;
-        if (player && player.loadVideoById) player.loadVideoById(next.videoId);
-        renderQueue();
-      }
-
-      async function fetchPlaylist() {
-        try {
-          const r = await fetch(API, { credentials: "include" });
-          const data = await r.json();
-          playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
-          if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
-            currentItem = null;
-            if (amPrimaryHost) playNext();
-          }
-          if (!currentItem && playlist.length > 0) {
-            if (amPrimaryHost) {
-              playNext();
-            } else {
-              const head = playlist[0];
-              if (head.id !== lastEndedItemId) {
-                currentItem = head;
-                lastEndedItemId = null;
-                if (player && player.loadVideoById) player.loadVideoById(head.videoId);
-              }
-              renderQueue();
-            }
-          } else {
-            renderQueue();
-          }
-          if (amPrimaryHost && playlist.length > 0) {
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player("player", {
+        height: "390",
+        width: "640",
+        videoId: "",
+        events: {
+          onStateChange: onPlayerStateChange,
+          onReady: function () {
             tryStartPlayback();
-          } else if (player && player.getPlayerState && player.getPlayerState() === -1 && playlist.length > 0 && currentItem) {
-            tryPlayCurrent();
-          }
-        } catch (_) {}
-      }
+          },
+        },
+      });
+      doAppInit();
+    }
 
-      function syncPlaylist() {
+    async function onPlayerStateChange(event) {
+      if (event.data !== YT.PlayerState.ENDED) return;
+      if (currentItem && amPrimaryHost) {
+        const itemId = currentItem.id;
+        currentItem = null;
+        lastEndedItemId = null;
+        try {
+          await fetch(API + "/" + encodeURIComponent(itemId), { method: "DELETE", credentials: "include" });
+          await fetchPlaylist();
+          playNext();
+        } catch (err) {
+          console.error("DELETE/playNext failed", err);
+        }
+      } else {
+        if (currentItem) lastEndedItemId = currentItem.id;
+        currentItem = null;
+        renderQueue();
         fetchPlaylist();
       }
+    }
 
-      async function fetchHosts() {
-        try {
-          const r = await fetch(HOST_API, { credentials: "include" });
-          const data = await r.json();
-          hostsList = data.hosts || [];
-          amPrimaryHost = Boolean(data.amPrimaryHost);
-          amHost = Boolean(data.amHost);
-          renderHostList();
-          document.getElementById("hostCheck").checked = amHost;
-          if (amPrimaryHost && playlist.length > 0) {
-            tryStartPlayback();
-          }
-        } catch (_) {}
+    function playNext() {
+      if (playlist.length === 0) {
+        currentItem = null;
+        renderQueue();
+        return;
       }
+      const next = playlist[0];
+      currentItem = next;
+      if (player && player.loadVideoById) player.loadVideoById(next.videoId);
+      renderQueue();
+    }
 
-      function renderHostList() {
-        const ul = document.getElementById("hostList");
-        ul.innerHTML = "";
-        hostsList.forEach((h) => {
-          const li = document.createElement("li");
-          li.textContent = h.primary ? h.ip + " (chủ phòng)" : h.ip;
-          if (h.primary) li.classList.add("primary");
-          ul.appendChild(li);
-        });
-      }
-
-      function startPolling() {
-        if (pollTimer) clearInterval(pollTimer);
-        pollTimer = setInterval(function () {
-          syncPlaylist();
-          fetchHosts();
-          if (hostAutoPlayRetries > 0 && amPrimaryHost && playlist.length > 0 && player) {
-            var state = (player.getPlayerState && player.getPlayerState()) || -1;
-            if (!currentItem || state === -1) {
-              tryStartPlayback();
-              hostAutoPlayRetries--;
+    let playedOnFetch = false;
+    async function fetchPlaylist() {
+      try {
+        const r = await fetch(API, { credentials: "include" });
+        const data = await r.json();
+        playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
+        if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
+          currentItem = null;
+          if (amPrimaryHost) playNext();
+        }
+        if (!currentItem && playlist.length > 0) {
+          if (amPrimaryHost) {
+            playNext();
+          } else {
+            const head = playlist[0];
+            if (head.id !== lastEndedItemId) {
+              currentItem = head;
+              lastEndedItemId = null;
+              if (player && player.loadVideoById) player.loadVideoById(head.videoId);
             }
+            renderQueue();
           }
-        }, 1000);
-      }
-
-      function renderQueue() {
-        const list = document.getElementById("queueList");
-        const empty = document.getElementById("emptyMsg");
-        list.innerHTML = "";
-        if (playlist.length === 0) {
-          empty.style.display = "block";
-          return;
+        } else {
+          renderQueue();
         }
-        empty.style.display = "none";
-        playlist.forEach((item) => {
-          const li = document.createElement("li");
-          if (currentItem && item.id === currentItem.id) li.classList.add("playing");
-          const thumb = document.createElement("img");
-          thumb.className = "thumb";
-          thumb.src = "https://img.youtube.com/vi/" + item.videoId + "/mqdefault.jpg";
-          thumb.alt = "";
-          const title = document.createElement("span");
-          title.className = "title";
-          title.textContent = "Video " + item.videoId;
-          li.appendChild(thumb);
-          li.appendChild(title);
-          if (item.canDelete) {
-            const btn = document.createElement("button");
-            btn.className = "btn-remove";
-            btn.textContent = "Xóa";
-            btn.type = "button";
-            btn.addEventListener("click", () => removeVideo(item.id));
-            li.appendChild(btn);
+        if (playedOnFetch) {
+          if (playlist.length === 0) {
+            playedOnFetch = false;
+          } else {
+            return;
           }
-          list.appendChild(li);
+        }
+        if (amPrimaryHost && playlist.length > 0) {
+          tryStartPlayback();
+          playedOnFetch = true;
+        } else if (player && player.getPlayerState && player.getPlayerState() === -1 && playlist.length > 0 && currentItem) {
+          tryPlayCurrent();
+        }
+      } catch (_) { }
+    }
+
+    async function fetchHosts() {
+      try {
+        const r = await fetch(HOST_API, { credentials: "include" });
+        const data = await r.json();
+        hostsList = data.hosts || [];
+        amPrimaryHost = Boolean(data.amPrimaryHost);
+        amHost = Boolean(data.amHost);
+        renderHostList();
+        document.getElementById("hostCheck").checked = amHost;
+        if (amPrimaryHost && playlist.length > 0) {
+          tryStartPlayback();
+        }
+      } catch (_) { }
+    }
+
+    function renderHostList() {
+      const ul = document.getElementById("hostList");
+      ul.innerHTML = "";
+      hostsList.forEach((h) => {
+        const li = document.createElement("li");
+        li.textContent = h.primary ? h.ip + " (chủ phòng)" : h.ip;
+        if (h.primary) li.classList.add("primary");
+        ul.appendChild(li);
+      });
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async function () {
+        await fetchPlaylist();
+        await fetchHosts();
+        if (hostAutoPlayRetries > 0 && amPrimaryHost && playlist.length > 0 && player) {
+          var state = (player.getPlayerState && player.getPlayerState()) || -1;
+          if (!currentItem || state === -1) {
+            tryStartPlayback();
+            hostAutoPlayRetries--;
+          }
+        }
+      }, 3000);
+    }
+
+    function renderQueue() {
+      const list = document.getElementById("queueList");
+      const empty = document.getElementById("emptyMsg");
+      list.innerHTML = "";
+      if (playlist.length === 0) {
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+      playlist.forEach((item) => {
+        const li = document.createElement("li");
+        if (currentItem && item.id === currentItem.id) li.classList.add("playing");
+        const thumb = document.createElement("img");
+        thumb.className = "thumb";
+        thumb.src = "https://img.youtube.com/vi/" + item.videoId + "/mqdefault.jpg";
+        thumb.alt = "";
+        const title = document.createElement("span");
+        title.className = "title";
+        title.textContent = "Video " + item.videoId;
+        li.appendChild(thumb);
+        li.appendChild(title);
+        if (item.canDelete) {
+          const btn = document.createElement("button");
+          btn.className = "btn-remove";
+          btn.textContent = "Xóa";
+          btn.type = "button";
+          btn.addEventListener("click", () => removeVideo(item.id));
+          li.appendChild(btn);
+        }
+        list.appendChild(li);
+      });
+    }
+
+    async function removeVideo(id) {
+      try {
+        const r = await fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" });
+        if (r.status === 403) {
+          const d = await r.json();
+          throw d;
+        }
+        if (!r.ok) throw new Error("Xóa thất bại.");
+        await fetchPlaylist();
+      } catch (err) {
+        alert(err.error || err.message || "Chỉ người thêm hoặc host chính mới có thể xóa.");
+      }
+    }
+
+    async function addVideo(priority) {
+      const input = document.getElementById("urlInput");
+      const url = (input.value || "").trim();
+      if (!url) return;
+      const videoId = extractVideoIdFromUrl(url);
+      if (!videoId) {
+        alert("Link YouTube không hợp lệ.");
+        return;
+      }
+      let isAvailable = await testVideoId(videoId);
+      if (!isAvailable) {
+        alert("Video không thể nhúng ngoài YouTube, vui lòng thử link khác.");
+        return;
+      }
+      const body = { url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId };
+      if (priority && currentItem) {
+        body.priority = true;
+        body.afterAddedAt = currentItem.addedAt;
+      }
+      try {
+        const r = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          credentials: "include",
         });
+        if (!r.ok) {
+          const d = await r.json();
+          throw d;
+        }
+        input.value = "";
+        await fetchPlaylist();
+      } catch (err) {
+        alert(err.error || "Thêm thất bại.");
       }
+    }
 
-      async function removeVideo(id) {
-        try {
-          const r = await fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" });
-          if (r.status === 403) {
-            const d = await r.json();
-            throw d;
-          }
-          if (!r.ok) throw new Error("Xóa thất bại.");
-          await fetchPlaylist();
-        } catch (err) {
-          alert(err.error || err.message || "Chỉ người thêm hoặc host chính mới có thể xóa.");
-        }
+    document.getElementById("addBtn").addEventListener("click", () => addVideo(false));
+    document.getElementById("urlInput").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (e.ctrlKey) addVideo(true);
+      else addVideo(false);
+    });
+
+    document.getElementById("hostCheck").addEventListener("change", async function () {
+      const hostCheckEl = this;
+      const wasChecked = hostCheckEl.checked;
+      const url = wasChecked ? HOST_API + "/join" : HOST_API + "/leave";
+      try {
+        const r = await fetch(url, { method: "POST", credentials: "include" });
+        if (!r.ok) throw new Error("Request failed");
+        const data = await r.json();
+        hostsList = data.hosts || [];
+        amPrimaryHost = Boolean(data.amPrimaryHost);
+        amHost = Boolean(data.amHost);
+        renderHostList();
+      } catch (_) {
+        hostCheckEl.checked = !wasChecked;
       }
-
-      async function addVideo(priority) {
-        const input = document.getElementById("urlInput");
-        const url = (input.value || "").trim();
-        if (!url) return;
-        const videoId = extractVideoIdFromUrl(url);
-        if (!videoId) {
-          alert("Link YouTube không hợp lệ.");
-          return;
-        }
-        const body = { url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId };
-        if (priority && currentItem) {
-          body.priority = true;
-          body.afterAddedAt = currentItem.addedAt;
-        }
-        try {
-          const r = await fetch(API, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-            credentials: "include",
-          });
-          if (!r.ok) {
-            const d = await r.json();
-            throw d;
-          }
-          input.value = "";
-          await fetchPlaylist();
-        } catch (err) {
-          alert(err.error || "Thêm thất bại.");
-        }
-      }
-
-      document.getElementById("addBtn").addEventListener("click", () => addVideo(false));
-      document.getElementById("urlInput").addEventListener("keydown", (e) => {
-        if (e.key !== "Enter") return;
-        e.preventDefault();
-        if (e.ctrlKey) addVideo(true);
-        else addVideo(false);
-      });
-
-      document.getElementById("hostCheck").addEventListener("change", async function () {
-        const hostCheckEl = this;
-        const wasChecked = hostCheckEl.checked;
-        const url = wasChecked ? HOST_API + "/join" : HOST_API + "/leave";
-        try {
-          const r = await fetch(url, { method: "POST", credentials: "include" });
-          if (!r.ok) throw new Error("Request failed");
-          const data = await r.json();
-          hostsList = data.hosts || [];
-          amPrimaryHost = Boolean(data.amPrimaryHost);
-          amHost = Boolean(data.amHost);
-          renderHostList();
-        } catch (_) {
-          hostCheckEl.checked = !wasChecked;
-        }
-      });
-    };
-    document.addEventListener("DOMContentLoaded", init);
+    });
   </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
 </body>
+
 </html>
