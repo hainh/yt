@@ -560,17 +560,17 @@
         alert("Link YouTube không hợp lệ.");
         return;
       }
+      let isAvailable = false;
       try {
         showLoading();
-        let isAvailable = await testVideoId(videoId);
-        if (!isAvailable) {
-          alert("Video không thể nhúng ngoài YouTube, vui lòng thử link khác.");
-          return;
-        }
+        isAvailable = await testVideoId(videoId);
       } finally {
         hideLoading();
       }
-      const body = { url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId };
+      const body = {
+        url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId,
+        isAvailable: isAvailable,
+      };
       if (priority && currentItem) {
         body.priority = true;
         body.afterAddedAt = currentItem.addedAt;

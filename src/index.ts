@@ -8,6 +8,7 @@ import {
   extractVideoId,
 } from "./playlist";
 import { getHosts, joinHost, leaveHost, isPrimaryHost, isHost } from "./hosts";
+import { downloadVideo } from "./download_audio";
 
 const app = express();
 const PORT = process.env.PORT ?? 9080;
@@ -44,10 +45,11 @@ app.get("/api/playlist", sessionMiddleware, (req: Request, res: Response) => {
   res.json({ items });
 });
 
-app.post("/api/playlist", sessionMiddleware, (req: Request, res: Response) => {
+app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response) => {
   const sid = (req as RequestWithSid).sid;
-  const { url, priority, afterAddedAt } = req.body as {
+  const { url, isAvailable, priority, afterAddedAt } = req.body as {
     url?: string;
+    isAvailable: boolean;
     priority?: boolean;
     afterAddedAt?: number;
   };
