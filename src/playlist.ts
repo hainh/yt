@@ -1,8 +1,12 @@
+import fs from 'fs';
+import { downloadVideoById } from './download_video';
+
 export interface PlaylistItem {
   id: string;
   videoId: string;
   addedAt: number;
   ownerId: string;
+  video: any;
 }
 
 const items: PlaylistItem[] = [];
@@ -30,17 +34,36 @@ export function addToPlaylist(
     ownerId: string;
     priority?: boolean;
     afterAddedAt?: number;
+    video: any;
   }
 ): PlaylistItem {
+  console.log('addToPlaylist', options.video);
   const addedAt =
     options.priority && options.afterAddedAt != null
       ? options.afterAddedAt + 1
       : Date.now();
   const id = `${addedAt}-${videoId}`;
-  const item: PlaylistItem = { id, videoId, addedAt, ownerId: options.ownerId };
+  const item: PlaylistItem = { id, videoId, addedAt, ownerId: options.ownerId, video: options.video };
   items.push(item);
+  savePlaylist();
   return item;
 }
+
+function savePlaylist() {
+  fs.writeFileSync('playlist.json', JSON.stringify({ items }, null, 2));
+}
+async function loadPlaylist() {
+  try {
+    const data = fs.readFileSync('playlist.json', 'utf8');
+    const { items: itemsFromDisk } = JSON.parse(data);
+    items.push(...itemsFromDisk);
+    for (const item of items) {
+      await downloadVideoById(item.videoId);
+    }
+  } catch (_) {
+  }
+}
+loadPlaylist();
 
 export type RemoveResult = "ok" | "not_found" | "forbidden";
 
@@ -62,5 +85,6 @@ export function removeFromPlaylist(
   }
   if (items[idx].ownerId !== ownerId) return "forbidden";
   items.splice(idx, 1);
+  savePlaylist();
   return "ok";
 }

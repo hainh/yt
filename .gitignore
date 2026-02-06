@@ -4,3 +4,5 @@ dist/
 .env
 .env.local
 videos/
+playlist.json
+hosts.json

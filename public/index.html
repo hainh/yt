@@ -199,6 +199,7 @@
     #test-vid {
       position: relative;
     }
+
     #test-vid-content {
       position: absolute;
       width: 1px;
@@ -209,7 +210,8 @@
     }
 
     .loading-overlay {
-      display: none; /* mặc định ẩn */
+      display: none;
+      /* mặc định ẩn */
       position: fixed;
       inset: 0;
       z-index: 9999;
@@ -219,9 +221,11 @@
       flex-direction: column;
       gap: 16px;
     }
+
     .loading-overlay.visible {
       display: flex;
     }
+
     .loading-spinner {
       width: 48px;
       height: 48px;
@@ -230,12 +234,30 @@
       border-radius: 50%;
       animation: loading-spin 0.8s linear infinite;
     }
+
     @keyframes loading-spin {
-      to { transform: rotate(360deg); }
+      to {
+        transform: rotate(360deg);
+      }
     }
+
     .loading-text {
       color: #ccc;
       font-size: 14px;
+    }
+
+    .error-text {
+      color: rgb(255, 37, 37);
+      font-size: 16px;
+    }
+
+    .player-wrap video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
   </style>
 </head>
@@ -244,10 +266,10 @@
   <div class="container">
     <h1>YouTube Playlist</h1>
     <p id="test-vid">
-      <div id="test-vid-content"></div>
+    <div id="test-vid-content"></div>
     </p>
     <div class="player-wrap">
-      <div id="player"></div>
+      <video id="player" controls></video>
     </div>
     <div class="add-row">
       <input type="text" id="urlInput" placeholder="Dán link YouTube" />
@@ -268,60 +290,111 @@
     </div>
     <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
       <div class="loading-spinner"></div>
-      <span class="loading-text">Đang kiểm tra video…</span>
+      <span class="loading-text">Đang tải video…</span>
+    </div>
+    <div id="errorOverlay" class="loading-overlay" aria-hidden="true">
+      <div class="loading-spinner"></div>
+      <span class="error-text">Server tèo rồi 😢😭</span>
     </div>
   </div>
 
   <script>
-    function testVideoId(videoId) {
-      return new Promise(async (resolve, reject) => {
-        if (!player) {
-          return resolve(false);
-        }
-        let timeout = setTimeout(() => {
-          timeout = null;
-          destroy();
-          return resolve(false);
-        }, 5000);
-        function destroy() {
-          if (testPlayer) {
-            testPlayer.destroy();
-            testPlayer = null;
-          }
-          if (timeout) {
-            clearTimeout(timeout);
-            timeout = null;
-          }
-        }
-        let testPlayer = new YT.Player("test-vid-content", {
-          height: "1",
-          width: "1",
-          videoId: videoId,
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            showinfo: 0,
-            mute: 1,
-          },
-          events: {
-            onReady: (e) => {
-              e.target.mute();
-              e.target.playVideo();
-            },
-            onStateChange: (event) => {
-              if (event.data === YT.PlayerState.PLAYING) {
-                destroy();
-                return resolve(true);
-              }
-            },
-            onError: (event) => {
-              destroy();
-              return resolve(false);
-            },
-          },
+    class VideoPlayer {
+      constructor(videoEl, onStateChange) {
+        this.video = videoEl;
+        this.onStateChange = onStateChange;
+
+        this._bindEvents();
+      }
+
+      _bindEvents() {
+        const v = this.video;
+
+        v.addEventListener('playing', () => {
+          this._emit('playing');
         });
-        // testPlayer.loadVideoById(videoId);
-      });
+
+        v.addEventListener('pause', () => {
+          // pause cũng bắn khi ended → phải lọc
+          if (!v.ended) {
+            this._emit('pause');
+          }
+        });
+
+        v.addEventListener('ended', () => {
+          this._emit('ended');
+        });
+
+        v.addEventListener('error', () => {
+          const err = v.error;
+          this._emit('error', {
+            code: err?.code,
+            message: this._errorMessage(err?.code),
+          });
+        });
+
+        v.addEventListener('waiting', () => {
+          this._emit('buffering');
+        });
+      }
+
+      play(url) {
+        if (!url) throw new Error('video url is required');
+
+        // reset hoàn toàn
+        this.video.pause();
+        this.video.removeAttribute('src');
+        this.video.load();
+
+        this._emit('loading');
+
+        this.video.src = url;
+
+        const p = this.video.play();
+        if (p instanceof Promise) {
+          p.catch(err => {
+            this._emit('error', { message: err.message });
+          });
+        }
+      }
+
+      loadVideoById(url) {
+        const purl = `/videos/${url}`;
+        this.play(purl);
+      }
+
+      getPlayerState() {
+        return this.video.paused === true ? 0 : -1;
+      }
+
+      pause() {
+        this.video.pause();
+      }
+
+      destroy() {
+        this.video.pause();
+        this.video.src = '';
+        this.video.load();
+      }
+
+      _emit(state, payload) {
+        this.onStateChange?.(state, payload);
+      }
+
+      _errorMessage(code) {
+        switch (code) {
+          case MediaError.MEDIA_ERR_ABORTED:
+            return 'User aborted playback';
+          case MediaError.MEDIA_ERR_NETWORK:
+            return 'Network error';
+          case MediaError.MEDIA_ERR_DECODE:
+            return 'Decode error';
+          case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+            return 'Format not supported';
+          default:
+            return 'Unknown error';
+        }
+      }
     }
   </script>
   <script>
@@ -339,6 +412,16 @@
     /** Số lần còn lại retry auto-play cho host sau khi refresh (trong vòng 10s). */
     let hostAutoPlayRetries = 10;
     let playingVideoId = null;
+    let clickedResolve = null;
+    let clickedPromise = new Promise((resolve) => {
+      clickedResolve = resolve;
+    });
+    document.addEventListener('click', () => {
+      clickedResolve();
+    });
+    document.addEventListener('mousemove', (e) => {
+      clickedResolve();
+    });
 
     function extractVideoIdFromUrl(url) {
       const t = (url || "").trim();
@@ -354,9 +437,14 @@
     }
 
     function tryPlayCurrent() {
-      if (!currentItem || !player || !player.loadVideoById || currentItem.videoId === playingVideoId) return;
-      playingVideoId = currentItem.videoId;
-      player.loadVideoById(currentItem.videoId);
+      playVideo(currentItem);
+    }
+
+    async function playVideo(item) {
+      await clickedPromise;
+      if (!item || !player || item.id === playingVideoId) return;
+      playingVideoId = item.id;
+      player.loadVideoById(item.video.video);
     }
 
     function tryStartPlayback() {
@@ -374,23 +462,13 @@
       startPolling();
     }
 
-    window.onYouTubeIframeAPIReady = function () {
-      player = new YT.Player("player", {
-        height: "390",
-        width: "640",
-        videoId: "",
-        events: {
-          onStateChange: onPlayerStateChange,
-          onReady: function () {
-            tryStartPlayback();
-          },
-        },
-      });
-      doAppInit();
-    }
+    player = new VideoPlayer(document.getElementById('player'), (state, payload) => {
+      console.log(state, payload);
+      onPlayerStateChange(state, payload);
+    });
 
-    async function onPlayerStateChange(event) {
-      if (event.data !== YT.PlayerState.ENDED) return;
+    async function onPlayerStateChange(state, payload) {
+      if (state !== 'ended') return;
       if (currentItem && amPrimaryHost) {
         const itemId = currentItem.id;
         currentItem = null;
@@ -418,7 +496,8 @@
       }
       const next = playlist[0];
       currentItem = next;
-      if (player && player.loadVideoById) player.loadVideoById(next.videoId);
+      // if (player && player.loadVideoById) player.loadVideoById(next.video.video);
+      playVideo(next);
       renderQueue();
     }
 
@@ -426,6 +505,7 @@
     async function fetchPlaylist() {
       try {
         const r = await fetch(API, { credentials: "include" });
+        hideError();
         const data = await r.json();
         playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
         if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
@@ -440,7 +520,8 @@
             if (head.id !== lastEndedItemId) {
               currentItem = head;
               lastEndedItemId = null;
-              if (player && player.loadVideoById) player.loadVideoById(head.videoId);
+              // if (player && player.loadVideoById) player.loadVideoById(head.video.video);
+              playVideo(head);
             }
             renderQueue();
           }
@@ -460,7 +541,9 @@
         } else if (player && player.getPlayerState && player.getPlayerState() === -1 && playlist.length > 0 && currentItem) {
           tryPlayCurrent();
         }
-      } catch (_) { }
+      } catch (_) { 
+        showError();
+      }
     }
 
     async function fetchHosts() {
@@ -518,11 +601,11 @@
         if (currentItem && item.id === currentItem.id) li.classList.add("playing");
         const thumb = document.createElement("img");
         thumb.className = "thumb";
-        thumb.src = "https://img.youtube.com/vi/" + item.videoId + "/mqdefault.jpg";
+        thumb.src = item.video.thumbnail;
         thumb.alt = "";
         const title = document.createElement("span");
         title.className = "title";
-        title.textContent = "Video " + item.videoId;
+        title.textContent = item.video.title;
         li.appendChild(thumb);
         li.appendChild(title);
         if (item.canDelete) {
@@ -560,16 +643,9 @@
         alert("Link YouTube không hợp lệ.");
         return;
       }
-      let isAvailable = false;
-      try {
-        showLoading();
-        isAvailable = await testVideoId(videoId);
-      } finally {
-        hideLoading();
-      }
+      showLoading();
       const body = {
         url: url.startsWith("http") ? url : "https://www.youtube.com/watch?v=" + videoId,
-        isAvailable: isAvailable,
       };
       if (priority && currentItem) {
         body.priority = true;
@@ -590,6 +666,8 @@
         await fetchPlaylist();
       } catch (err) {
         alert(err.error || "Thêm thất bại.");
+      } finally {
+        hideLoading();
       }
     }
 
@@ -618,6 +696,7 @@
       }
     });
     var loadingEl = document.getElementById("loadingOverlay");
+    var errorEl = document.getElementById("errorOverlay");
     function showLoading() {
       if (loadingEl) {
         loadingEl.classList.add("visible");
@@ -630,6 +709,19 @@
         loadingEl.setAttribute("aria-hidden", "true");
       }
     }
+    function showError() {
+      if (errorEl) {
+        errorEl.classList.add("visible");
+        errorEl.setAttribute("aria-hidden", "false");
+      }
+    }
+    function hideError() {
+      if (errorEl) {
+        errorEl.classList.remove("visible");
+        errorEl.setAttribute("aria-hidden", "true");
+      }
+    }
+    doAppInit();
   </script>
   <script src="https://www.youtube.com/iframe_api"></script>
 </body>

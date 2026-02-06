@@ -8,7 +8,7 @@ import {
   extractVideoId,
 } from "./playlist";
 import { getHosts, joinHost, leaveHost, isPrimaryHost, isHost } from "./hosts";
-import { downloadVideo } from "./download_audio";
+import { downloadVideo } from "./download_video";
 
 const app = express();
 const PORT = process.env.PORT ?? 9080;
@@ -47,9 +47,8 @@ app.get("/api/playlist", sessionMiddleware, (req: Request, res: Response) => {
 
 app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response) => {
   const sid = (req as RequestWithSid).sid;
-  const { url, isAvailable, priority, afterAddedAt } = req.body as {
+  const { url, priority, afterAddedAt } = req.body as {
     url?: string;
-    isAvailable: boolean;
     priority?: boolean;
     afterAddedAt?: number;
   };
@@ -62,11 +61,18 @@ app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response)
     res.status(400).json({ error: "invalid YouTube URL" });
     return;
   }
+  try {
+    var info = await downloadVideo(videoId);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+    return;
+  }
   const item = addToPlaylist(videoId, {
     ownerId: sid,
     priority: Boolean(priority),
     afterAddedAt:
       typeof afterAddedAt === "number" ? afterAddedAt : undefined,
+    video: info,
   });
   res.status(201).json(item);
 });
