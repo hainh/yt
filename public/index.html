@@ -5,261 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouTube Playlist</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: system-ui, sans-serif;
-      margin: 0;
-      padding: 16px;
-      background: #111;
-      color: #eee;
-    }
-
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      font-size: 1.25rem;
-      margin-bottom: 12px;
-    }
-
-    .player-wrap {
-      position: relative;
-      padding-bottom: 56.25%;
-      height: 0;
-      background: #000;
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 16px;
-    }
-
-    .player-wrap iframe {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .add-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .add-row input {
-      flex: 1;
-      padding: 10px 12px;
-      border: 1px solid #333;
-      border-radius: 6px;
-      background: #222;
-      color: #eee;
-      font-size: 14px;
-    }
-
-    .add-row input:focus {
-      outline: none;
-      border-color: #065fd4;
-    }
-
-    .add-row button {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 6px;
-      background: #065fd4;
-      color: #fff;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .add-row button:hover {
-      background: #0550b8;
-    }
-
-    .queue {
-      margin-top: 16px;
-    }
-
-    .queue h2 {
-      font-size: 0.95rem;
-      color: #aaa;
-      margin-bottom: 8px;
-    }
-
-    .queue ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    .queue li {
-      padding: 8px 12px;
-      background: #1a1a1a;
-      border-radius: 6px;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .queue li.playing {
-      border-left: 3px solid #065fd4;
-    }
-
-    .queue .thumb {
-      width: 120px;
-      height: 68px;
-      object-fit: cover;
-      border-radius: 4px;
-      flex-shrink: 0;
-    }
-
-    .queue .title {
-      flex: 1;
-      font-size: 13px;
-    }
-
-    .queue .btn-remove {
-      padding: 6px 10px;
-      border: none;
-      border-radius: 4px;
-      background: #c00;
-      color: #fff;
-      font-size: 12px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .queue .btn-remove:hover {
-      background: #a00;
-    }
-
-    .empty {
-      color: #666;
-      padding: 16px;
-      text-align: center;
-    }
-
-    .host-section {
-      margin-top: 20px;
-      padding: 12px;
-      background: #1a1a1a;
-      border-radius: 8px;
-    }
-
-    .host-section h2 {
-      font-size: 0.95rem;
-      color: #aaa;
-      margin: 0 0 8px 0;
-    }
-
-    .host-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .host-toggle input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      cursor: pointer;
-    }
-
-    .host-toggle label {
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .host-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      font-size: 13px;
-      color: #ccc;
-    }
-
-    .host-list li {
-      padding: 4px 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .host-list .primary {
-      color: #065fd4;
-      font-weight: 500;
-    }
-
-    #test-vid {
-      position: relative;
-    }
-
-    #test-vid-content {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-      left: -9999px;
-    }
-
-    .loading-overlay {
-      display: none;
-      /* mặc định ẩn */
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(0, 0, 0, 0.7);
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .loading-overlay.visible {
-      display: flex;
-    }
-
-    .loading-spinner {
-      width: 48px;
-      height: 48px;
-      border: 4px solid #333;
-      border-top-color: #065fd4;
-      border-radius: 50%;
-      animation: loading-spin 0.8s linear infinite;
-    }
-
-    @keyframes loading-spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    .loading-text {
-      color: #ccc;
-      font-size: 14px;
-    }
-
-    .error-text {
-      color: rgb(255, 37, 37);
-      font-size: 16px;
-    }
-
-    .player-wrap video {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
@@ -276,17 +22,12 @@
       <button type="button" id="addBtn">Thêm</button>
     </div>
     <div class="queue">
-      <h2>Hàng chờ</h2>
+      <div class="queue-header">
+        <h2>Hàng chờ</h2>
+        <button type="button" id="loopBtn" class="loop-btn active" title="Lặp playlist">🔁</button>
+      </div>
       <ul id="queueList"></ul>
       <p class="empty" id="emptyMsg">Chưa có video. Thêm link YouTube ở trên.</p>
-    </div>
-    <div class="host-section">
-      <h2>Host</h2>
-      <div class="host-toggle">
-        <input type="checkbox" id="hostCheck" />
-        <label for="hostCheck">Làm host</label>
-      </div>
-      <ul class="host-list" id="hostList"></ul>
     </div>
     <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
       <div class="loading-spinner"></div>
@@ -295,6 +36,7 @@
     <div id="errorOverlay" class="loading-overlay" aria-hidden="true">
       <div class="loading-spinner"></div>
       <span class="error-text">Server tèo rồi 😢😭</span>
+      <button type="button" id="clearBtn" class="clear-btn">Clear</button>
     </div>
   </div>
 
@@ -315,7 +57,6 @@
         });
 
         v.addEventListener('pause', () => {
-          // pause cũng bắn khi ended → phải lọc
           if (!v.ended) {
             this._emit('pause');
           }
@@ -341,7 +82,6 @@
       play(url) {
         if (!url) throw new Error('video url is required');
 
-        // reset hoàn toàn
         this.video.pause();
         this.video.removeAttribute('src');
         this.video.load();
@@ -350,12 +90,25 @@
 
         this.video.src = url;
 
-        const p = this.video.play();
-        if (p instanceof Promise) {
-          p.catch(err => {
-            this._emit('error', { message: err.message });
-          });
-        }
+        const doPlay = () => {
+          const p = this.video.play();
+          if (p instanceof Promise) {
+            p.catch(err => {
+              if (err.name === 'NotAllowedError') {
+                const retry = () => {
+                  document.removeEventListener('click', retry);
+                  document.removeEventListener('keydown', retry);
+                  doPlay();
+                };
+                document.addEventListener('click', retry, { once: true });
+                document.addEventListener('keydown', retry, { once: true });
+              } else {
+                this._emit('error', { message: err.message });
+              }
+            });
+          }
+        };
+        doPlay();
       }
 
       loadVideoById(url) {
@@ -399,19 +152,12 @@
   </script>
   <script>
     const API = "/api/playlist";
-    const HOST_API = "/api/host";
     let player = null;
     let playlist = [];
     let currentItem = null;
     let pollTimer = null;
-    let amPrimaryHost = false;
-    let amHost = false;
-    let hostsList = [];
-    /** Non-host: tránh load lại video vừa end khi sync. Lưu item.id (không phải videoId). */
-    let lastEndedItemId = null;
-    /** Số lần còn lại retry auto-play cho host sau khi refresh (trong vòng 10s). */
-    let hostAutoPlayRetries = 10;
     let playingVideoId = null;
+    let loop = true;
     let clickedResolve = null;
     let clickedPromise = new Promise((resolve) => {
       clickedResolve = resolve;
@@ -420,6 +166,9 @@
       clickedResolve();
     });
     document.addEventListener('mousemove', (e) => {
+      clickedResolve();
+    });
+    document.addEventListener('keydown', () => {
       clickedResolve();
     });
 
@@ -454,8 +203,8 @@
 
     function doAppInit() {
       (async function () {
-        await Promise.all([fetchPlaylist(), fetchHosts()]);
-        if (amPrimaryHost && playlist.length > 0) {
+        await fetchPlaylist();
+        if (playlist.length > 0) {
           tryStartPlayback();
         }
       })();
@@ -469,121 +218,57 @@
 
     async function onPlayerStateChange(state, payload) {
       if (state !== 'ended') return;
-      if (currentItem && amPrimaryHost) {
-        const itemId = currentItem.id;
-        currentItem = null;
-        lastEndedItemId = null;
-        try {
-          await fetch(API + "/" + encodeURIComponent(itemId), { method: "DELETE", credentials: "include" });
-          await fetchPlaylist();
-          playNext();
-        } catch (err) {
-          console.error("DELETE/playNext failed", err);
-        }
-      } else {
-        if (currentItem) lastEndedItemId = currentItem.id;
-        currentItem = null;
-        renderQueue();
-        fetchPlaylist();
-      }
+      playNext();
     }
 
     function playNext() {
-      if (playlist.length === 0) {
+      if (!currentItem) {
+        if (playlist.length === 0) {
+          renderQueue();
+          return;
+        }
+        currentItem = playlist[0];
+        playVideo(currentItem);
+        renderQueue();
+        return;
+      }
+      const idx = playlist.findIndex(item => item.id === currentItem.id);
+      if (idx === -1 || idx >= playlist.length - 1) {
+        if (loop && playlist.length > 0) {
+          currentItem = playlist[0];
+          playVideo(currentItem);
+          renderQueue();
+          return;
+        }
         currentItem = null;
         renderQueue();
         return;
       }
-      const next = playlist[0];
-      currentItem = next;
-      // if (player && player.loadVideoById) player.loadVideoById(next.video.video);
-      playVideo(next);
+      currentItem = playlist[idx + 1];
+      playVideo(currentItem);
       renderQueue();
     }
 
-    let playedOnFetch = false;
     async function fetchPlaylist() {
       try {
         const r = await fetch(API, { credentials: "include" });
         hideError();
         const data = await r.json();
         playlist = (data.items || []).sort((a, b) => a.addedAt - b.addedAt);
-        if (currentItem && !playlist.find((i) => i.id === currentItem.id)) {
-          currentItem = null;
-          if (amPrimaryHost) playNext();
+        if (currentItem) {
+          const found = playlist.find((i) => i.videoId === currentItem.videoId);
+          currentItem = found || null;
         }
-        if (!currentItem && playlist.length > 0) {
-          if (amPrimaryHost) {
-            playNext();
-          } else {
-            const head = playlist[0];
-            if (head.id !== lastEndedItemId) {
-              currentItem = head;
-              lastEndedItemId = null;
-              // if (player && player.loadVideoById) player.loadVideoById(head.video.video);
-              playVideo(head);
-            }
-            renderQueue();
-          }
-        } else {
-          renderQueue();
-        }
-        if (playedOnFetch) {
-          if (playlist.length === 0) {
-            playedOnFetch = false;
-          } else {
-            return;
-          }
-        }
-        if (amPrimaryHost && playlist.length > 0) {
-          tryStartPlayback();
-          playedOnFetch = true;
-        } else if (player && player.getPlayerState && player.getPlayerState() === -1 && playlist.length > 0 && currentItem) {
-          tryPlayCurrent();
-        }
-      } catch (_) { 
+        renderQueue();
+      } catch (_) {
         showError();
       }
-    }
-
-    async function fetchHosts() {
-      try {
-        const r = await fetch(HOST_API, { credentials: "include" });
-        const data = await r.json();
-        hostsList = data.hosts || [];
-        amPrimaryHost = Boolean(data.amPrimaryHost);
-        amHost = Boolean(data.amHost);
-        renderHostList();
-        document.getElementById("hostCheck").checked = amHost;
-        if (amPrimaryHost && playlist.length > 0) {
-          tryStartPlayback();
-        }
-      } catch (_) { }
-    }
-
-    function renderHostList() {
-      const ul = document.getElementById("hostList");
-      ul.innerHTML = "";
-      hostsList.forEach((h) => {
-        const li = document.createElement("li");
-        li.textContent = h.primary ? h.ip + " (chủ phòng)" : h.ip;
-        if (h.primary) li.classList.add("primary");
-        ul.appendChild(li);
-      });
     }
 
     function startPolling() {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(async function () {
         await fetchPlaylist();
-        await fetchHosts();
-        if (hostAutoPlayRetries > 0 && amPrimaryHost && playlist.length > 0 && player) {
-          var state = (player.getPlayerState && player.getPlayerState()) || -1;
-          if (!currentItem || state === -1) {
-            tryStartPlayback();
-            hostAutoPlayRetries--;
-          }
-        }
       }, 3000);
     }
 
@@ -596,9 +281,56 @@
         return;
       }
       empty.style.display = "none";
-      playlist.forEach((item) => {
+      let dragIndex = -1;
+
+      playlist.forEach((item, idx) => {
         const li = document.createElement("li");
+        li.draggable = true;
         if (currentItem && item.id === currentItem.id) li.classList.add("playing");
+
+        li.addEventListener("dragstart", (e) => {
+          dragIndex = idx;
+          li.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+        });
+
+        li.addEventListener("dragend", () => {
+          li.classList.remove("dragging");
+          document.querySelectorAll("#queueList li").forEach(el => el.classList.remove("drag-over"));
+        });
+
+        li.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          if (idx !== dragIndex) {
+            li.classList.add("drag-over");
+          }
+        });
+
+        li.addEventListener("dragleave", () => {
+          li.classList.remove("drag-over");
+        });
+
+        li.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          li.classList.remove("drag-over");
+          if (dragIndex === -1 || dragIndex === idx) return;
+
+          const moved = playlist.splice(dragIndex, 1)[0];
+          playlist.splice(idx, 0, moved);
+
+          try {
+            await fetch(API + "/reorder", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ ids: playlist.map(i => i.id) }),
+            });
+          } catch (_) {}
+
+          await fetchPlaylist();
+        });
+
         const thumb = document.createElement("img");
         thumb.className = "thumb";
         thumb.src = item.video.thumbnail;
@@ -608,29 +340,39 @@
         title.textContent = item.video.title;
         li.appendChild(thumb);
         li.appendChild(title);
-        if (item.canDelete) {
-          const btn = document.createElement("button");
-          btn.className = "btn-remove";
-          btn.textContent = "Xóa";
-          btn.type = "button";
-          btn.addEventListener("click", () => removeVideo(item.id));
-          li.appendChild(btn);
-        }
+        const btn = document.createElement("button");
+        btn.className = "btn-remove";
+        btn.textContent = "Xóa";
+        btn.type = "button";
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeVideo(item.id);
+        });
+        li.appendChild(btn);
+        li.addEventListener("click", () => {
+          if (item.id === (currentItem && currentItem.id)) return;
+          currentItem = item;
+          playVideo(item);
+          renderQueue();
+        });
         list.appendChild(li);
       });
     }
 
     async function removeVideo(id) {
+      const wasCurrent = currentItem && currentItem.id === id;
       try {
         const r = await fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" });
-        if (r.status === 403) {
-          const d = await r.json();
-          throw d;
-        }
         if (!r.ok) throw new Error("Xóa thất bại.");
+        if (wasCurrent) {
+          currentItem = null;
+        }
         await fetchPlaylist();
+        if (wasCurrent) {
+          playNext();
+        }
       } catch (err) {
-        alert(err.error || err.message || "Chỉ người thêm hoặc host chính mới có thể xóa.");
+        alert(err.message || "Xóa thất bại.");
       }
     }
 
@@ -679,22 +421,20 @@
       else addVideo(false);
     });
 
-    document.getElementById("hostCheck").addEventListener("change", async function () {
-      const hostCheckEl = this;
-      const wasChecked = hostCheckEl.checked;
-      const url = wasChecked ? HOST_API + "/join" : HOST_API + "/leave";
-      try {
-        const r = await fetch(url, { method: "POST", credentials: "include" });
-        if (!r.ok) throw new Error("Request failed");
-        const data = await r.json();
-        hostsList = data.hosts || [];
-        amPrimaryHost = Boolean(data.amPrimaryHost);
-        amHost = Boolean(data.amHost);
-        renderHostList();
-      } catch (_) {
-        hostCheckEl.checked = !wasChecked;
-      }
+    document.getElementById("loopBtn").addEventListener("click", function () {
+      loop = !loop;
+      this.classList.toggle("active", loop);
     });
+
+    document.getElementById("clearBtn").addEventListener("click", async () => {
+      try {
+        await fetch(API, { method: "DELETE", credentials: "include" });
+        playlist = [];
+        currentItem = null;
+        renderQueue();
+      } catch (_) {}
+    });
+
     var loadingEl = document.getElementById("loadingOverlay");
     var errorEl = document.getElementById("errorOverlay");
     function showLoading() {

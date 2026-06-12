@@ -1,11 +1,11 @@
 import fs from 'fs';
+import { readdir, stat, unlink } from 'fs/promises';
 import { downloadVideoById } from './download_video';
 
 export interface PlaylistItem {
   id: string;
   videoId: string;
   addedAt: number;
-  ownerId: string;
   video: any;
 }
 
@@ -31,21 +31,24 @@ export function getPlaylist(): PlaylistItem[] {
 export function addToPlaylist(
   videoId: string,
   options: {
-    ownerId: string;
     priority?: boolean;
     afterAddedAt?: number;
     video: any;
   }
 ): PlaylistItem {
+  const existing = items.find((i) => i.videoId === videoId);
+  if (existing) return existing;
+
   console.log('addToPlaylist', options.video);
   const addedAt =
     options.priority && options.afterAddedAt != null
       ? options.afterAddedAt + 1
       : Date.now();
   const id = `${addedAt}-${videoId}`;
-  const item: PlaylistItem = { id, videoId, addedAt, ownerId: options.ownerId, video: options.video };
+  const item: PlaylistItem = { id, videoId, addedAt, video: options.video };
   items.push(item);
   savePlaylist();
+  cleanupOrphanedVideos();
   return item;
 }
 
@@ -65,26 +68,68 @@ async function loadPlaylist() {
 }
 loadPlaylist();
 
-export type RemoveResult = "ok" | "not_found" | "forbidden";
+export type RemoveResult = "ok" | "not_found";
 
-/** Remove by id. Head (video đã phát) chỉ host chính xóa được; item khác chỉ owner xóa được. */
-export function removeFromPlaylist(
-  id: string,
-  ownerId: string,
-  isPrimaryHost: boolean
-): RemoveResult {
-  const sorted = [...items].sort((a, b) => a.addedAt - b.addedAt);
-  const head = sorted[0];
-  const isHead = head && head.id === id;
+export function removeFromPlaylist(id: string): RemoveResult {
   const idx = items.findIndex((i) => i.id === id);
   if (idx === -1) return "not_found";
-  if (isHead) {
-    if (!isPrimaryHost) return "forbidden";
-    items.splice(idx, 1);
-    return "ok";
-  }
-  if (items[idx].ownerId !== ownerId) return "forbidden";
   items.splice(idx, 1);
   savePlaylist();
+  cleanupOrphanedVideos();
   return "ok";
+}
+
+export function clearPlaylist(): void {
+  items.length = 0;
+  savePlaylist();
+  cleanupOrphanedVideos();
+}
+
+export function reorderPlaylist(ids: string[]): void {
+  const base = Date.now();
+  for (let i = 0; i < ids.length; i++) {
+    const item = items.find((item) => item.id === ids[i]);
+    if (!item) continue;
+    item.addedAt = base + i;
+    item.id = `${item.addedAt}-${item.videoId}`;
+  }
+  savePlaylist();
+}
+
+const ORPHAN_LIMIT = 20;
+
+async function cleanupOrphanedVideos(): Promise<void> {
+  const activeIds = new Set(items.map((i) => i.videoId));
+  let files: string[];
+  try {
+    files = await readdir('public/videos');
+  } catch {
+    return;
+  }
+
+  const orphaned: { name: string; mtime: number }[] = [];
+  for (const file of files) {
+    const videoId = file.split('.')[0];
+    if (!activeIds.has(videoId)) {
+      try {
+        const s = await stat(`public/videos/${file}`);
+        orphaned.push({ name: file, mtime: s.mtimeMs });
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  if (orphaned.length <= ORPHAN_LIMIT) return;
+
+  orphaned.sort((a, b) => a.mtime - b.mtime);
+  const toDelete = orphaned.slice(0, orphaned.length - ORPHAN_LIMIT);
+  for (const f of toDelete) {
+    try {
+      await unlink(`public/videos/${f.name}`);
+      console.log('cleaned orphaned video:', f.name);
+    } catch {
+      //
+    }
+  }
 }

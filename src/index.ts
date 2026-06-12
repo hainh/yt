@@ -5,9 +5,11 @@ import {
   getPlaylist,
   addToPlaylist,
   removeFromPlaylist,
+  reorderPlaylist,
+  clearPlaylist,
   extractVideoId,
 } from "./playlist";
-import { getHosts, joinHost, leaveHost, isPrimaryHost, isHost } from "./hosts";
+
 import { downloadVideo } from "./download_video";
 
 const app = express();
@@ -27,26 +29,14 @@ function sessionMiddleware(req: Request, res: Response, next: NextFunction): voi
   next();
 }
 
-function getClientIp(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string") return forwarded.split(",")[0].trim();
-  return req.socket?.remoteAddress ?? "unknown";
-}
-
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/api/playlist", sessionMiddleware, (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
-  const items = getPlaylist().map((item) => ({
-    ...item,
-    canDelete: item.ownerId === sid,
-  }));
-  res.json({ items });
+  res.json({ items: getPlaylist() });
 });
 
 app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
   const { url, priority, afterAddedAt } = req.body as {
     url?: string;
     priority?: boolean;
@@ -68,7 +58,6 @@ app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response)
     return;
   }
   const item = addToPlaylist(videoId, {
-    ownerId: sid,
     priority: Boolean(priority),
     afterAddedAt:
       typeof afterAddedAt === "number" ? afterAddedAt : undefined,
@@ -78,38 +67,27 @@ app.post("/api/playlist", sessionMiddleware, async (req: Request, res: Response)
 });
 
 app.delete("/api/playlist/:id", sessionMiddleware, (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
-  const result = removeFromPlaylist(req.params.id, sid, isPrimaryHost(sid));
+  const result = removeFromPlaylist(req.params.id);
   if (result === "not_found") {
     res.status(404).json({ error: "not found" });
-    return;
-  }
-  if (result === "forbidden") {
-    res.status(403).json({ error: "Chỉ người thêm hoặc host chính mới có thể xóa." });
     return;
   }
   res.status(204).send();
 });
 
-app.get("/api/host", sessionMiddleware, (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
-  const list = getHosts().map((h, i) => ({ ip: h.ip, primary: i === 0 }));
-  res.json({ hosts: list, amPrimaryHost: isPrimaryHost(sid), amHost: isHost(sid) });
+app.put("/api/playlist/reorder", sessionMiddleware, (req: Request, res: Response) => {
+  const { ids } = req.body as { ids?: string[] };
+  if (!Array.isArray(ids) || ids.length === 0) {
+    res.status(400).json({ error: "ids array required" });
+    return;
+  }
+  reorderPlaylist(ids);
+  res.json({ items: getPlaylist() });
 });
 
-app.post("/api/host/join", sessionMiddleware, (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
-  const ip = getClientIp(req);
-  joinHost(sid, ip);
-  const list = getHosts().map((h, i) => ({ ip: h.ip, primary: i === 0 }));
-  res.json({ hosts: list, amPrimaryHost: isPrimaryHost(sid), amHost: isHost(sid) });
-});
-
-app.post("/api/host/leave", sessionMiddleware, (req: Request, res: Response) => {
-  const sid = (req as RequestWithSid).sid;
-  leaveHost(sid);
-  const list = getHosts().map((h, i) => ({ ip: h.ip, primary: i === 0 }));
-  res.json({ hosts: list, amPrimaryHost: isPrimaryHost(sid), amHost: isHost(sid) });
+app.delete("/api/playlist", sessionMiddleware, (_req: Request, res: Response) => {
+  clearPlaylist();
+  res.status(204).send();
 });
 
 app.get("/health", (_req: Request, res: Response) => {
