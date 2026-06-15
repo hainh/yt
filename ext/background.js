@@ -1,35 +1,40 @@
-// Tạo context menu khi extension được cài
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(function () {
   chrome.contextMenus.create({
-    id: "send_link_to_api",
-    title: "Send link to server",
-    contexts: ["link"]
+    id: 'send-yt-link',
+    title: 'Send to playlist',
+    contexts: ['link'],
+    targetUrlPatterns: ['*://www.youtube.com/watch*', '*://youtu.be/*'],
   });
 });
 
-// Bắt sự kiện click context menu
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === "send_link_to_api") {
-    const link = info.linkUrl;
-    // Payload gửi server
-    const payload = {
-      url: link,
-      source: "chrome_extension",
-      timestamp: Date.now()
-    };
-
-    try {
-      const res = await fetch("http://localhost:3000/api/collect-link", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      console.log("Server response:", data);
-    } catch (err) {
-      console.error("Send link failed:", err);
-    }
+chrome.contextMenus.onClicked.addListener(function (info) {
+  if (info.menuItemId === 'send-yt-link' && info.linkUrl) {
+    addToPlaylist(info.linkUrl);
   }
 });
+
+chrome.runtime.onMessage.addListener(function (request, _sender, sendResponse) {
+  if (request.type === 'ADD_TO_PLAYLIST') {
+    addToPlaylist(request.url)
+      .then(function (data) { sendResponse({ ok: true, data: data }); })
+      .catch(function (err) { sendResponse({ ok: false, error: err.message }); });
+    return true; // keep channel open for async sendResponse
+  }
+});
+
+function addToPlaylist(url, host) {
+  return fetch(`http://${host || '192.168.0.165'}:9080/api/playlist`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: url }),
+  }).then(function (r) {
+    return r.json().then(function (data) {
+      if (!r.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    });
+  }).catch(() => {
+    if (!host) {
+      return addToPlaylist(url, 'localhost');
+    }
+  });
+}
