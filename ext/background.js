@@ -32,9 +32,10 @@ function addToPlaylist(url, host) {
       if (!r.ok) throw new Error(data.error || 'Request failed');
       return data;
     });
-  }).catch(() => {
+  }).catch(function (err) {
     if (!host) {
       return addToPlaylist(url, 'localhost');
     }
+    throw err;
   });
 }

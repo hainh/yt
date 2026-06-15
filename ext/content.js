@@ -173,18 +173,23 @@
     );
     if (titleEl) {
       var h1 = titleEl.closest('h1');
-      if (h1 && !h1.querySelector('.' + BTN_CLASS)) {
-        h1.style.display = 'flex';
-        h1.style.alignItems = 'center';
-        var wrapper = document.createElement('span');
-        wrapper.style.display = 'inline-flex';
-        wrapper.style.alignItems = 'center';
-        wrapper.style.flexShrink = '0';
-        wrapper.style.marginLeft = '8px';
-        var btn = createOverlayButton(cleanVideoUrl(window.location.href));
-        btn.style.position = 'static';
-        wrapper.appendChild(btn);
-        h1.appendChild(wrapper);
+      if (h1) {
+        var existingBtn = h1.querySelector('.' + BTN_CLASS);
+        if (existingBtn) {
+          resetButton(existingBtn);
+        } else {
+          h1.style.display = 'flex';
+          h1.style.alignItems = 'center';
+          var wrapper = document.createElement('span');
+          wrapper.style.display = 'inline-flex';
+          wrapper.style.alignItems = 'center';
+          wrapper.style.flexShrink = '0';
+          wrapper.style.marginLeft = '8px';
+          var btn = createOverlayButton(cleanVideoUrl(window.location.href));
+          btn.style.position = 'static';
+          wrapper.appendChild(btn);
+          h1.appendChild(wrapper);
+        }
       }
     }
   }
@@ -240,8 +245,28 @@
 
   injectAll();
 
-  var observer = new MutationObserver(function () {
-    injectAll();
+  var pending = false;
+  function scheduleInject() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      observer.disconnect();
+      injectAll();
+      observer.observe(document.body || document.documentElement, {
+        childList: true,
+        subtree: true,
+      });
+    });
+  }
+
+  var observer = new MutationObserver(function (mutations) {
+    for (var i = 0; i < mutations.length; i++) {
+      if (mutations[i].addedNodes.length > 0) {
+        scheduleInject();
+        return;
+      }
+    }
   });
   observer.observe(document.body || document.documentElement, {
     childList: true,
