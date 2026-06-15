@@ -4,10 +4,13 @@
   var BTN_CLASS = '__yt_playlist_add_btn';
 
   var SVG_PLUS =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
   var SVG_CHECK =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2ba640" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  var SVG_SPINNER =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-dasharray="30 70" stroke-linecap="round"/></svg>';
 
   var toasts = [];
 
@@ -51,62 +54,103 @@
     }, 4000);
   }
 
-  function createButton(videoUrl) {
+  function cleanVideoUrl(url) {
+    var u = new URL(url);
+    var videoId = u.searchParams.get('v');
+    if (videoId) return 'https://www.youtube.com/watch?v?v=' + videoId;
+    var shortsMatch = u.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]{11})/);
+    if (shortsMatch) return 'https://www.youtube.com/watch?v=' + shortsMatch[1];
+    return url;
+  }
+
+  function setLoading(btn) {
+    btn.innerHTML = SVG_SPINNER;
+    btn.style.color = '#fff';
+    btn.style.background = 'rgba(0,0,0,0.7)';
+    btn.style.pointerEvents = 'none';
+    btn.querySelector('svg').style.animation = '__yt_spin 0.8s linear infinite';
+  }
+
+  function setSuccess(btn) {
+    btn.innerHTML = SVG_CHECK;
+    btn.style.color = '#4caf50';
+    btn.style.background = 'rgba(0,0,0,0.7)';
+    btn.style.pointerEvents = 'none';
+    btn.title = 'Added to playlist';
+  }
+
+  function setError(btn, msg) {
+    btn.style.color = '#ff4444';
+    btn.style.background = 'rgba(0,0,0,0.7)';
+    btn.title = msg;
+    btn.style.pointerEvents = 'none';
+  }
+
+  function resetButton(btn) {
+    btn.innerHTML = SVG_PLUS;
+    btn.style.color = '#fff';
+    btn.style.background = 'rgba(0,0,0,0.55)';
+    btn.style.pointerEvents = '';
+    btn.title = 'Add to playlist';
+  }
+
+  function createOverlayButton(videoUrl) {
     var btn = document.createElement('button');
     btn.className = BTN_CLASS;
     btn.title = 'Add to playlist';
     btn.innerHTML = SVG_PLUS;
     Object.assign(btn.style, {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
+      position: 'absolute',
+      top: '4px',
+      right: '4px',
       width: '26px',
       height: '26px',
       padding: '0',
       border: 'none',
-      background: 'transparent',
-      color: '#909090',
+      background: 'rgba(0,0,0,0.55)',
+      color: '#fff',
       cursor: 'pointer',
       borderRadius: '50%',
-      flexShrink: '0',
-      verticalAlign: 'middle',
-      transition: 'color 0.15s, background 0.15s',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: '99',
+      transition: 'background 0.15s',
     });
 
     btn.addEventListener('mouseenter', function () {
-      btn.style.color = '#3ea6ff';
-      btn.style.background = 'rgba(255,255,255,0.08)';
+      if (btn.style.pointerEvents !== 'none') {
+        btn.style.background = 'rgba(0,0,0,0.75)';
+      }
     });
     btn.addEventListener('mouseleave', function () {
       if (btn.style.pointerEvents !== 'none') {
-        btn.style.color = '#909090';
-        btn.style.background = 'transparent';
+        btn.style.background = 'rgba(0,0,0,0.55)';
       }
     });
 
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      btn.style.pointerEvents = 'none';
+      setLoading(btn);
 
       chrome.runtime.sendMessage(
         { type: 'ADD_TO_PLAYLIST', url: videoUrl },
         function (response) {
           if (chrome.runtime.lastError) {
-            showError(btn, 'Extension error');
+            setError(btn, 'Extension error');
             showToast('Extension error: ' + chrome.runtime.lastError.message, 'error');
-            resetAfterDelay(btn);
+            setTimeout(function () { resetButton(btn); }, 2000);
             return;
           }
           if (response && response.ok) {
-            btn.innerHTML = SVG_CHECK;
-            btn.style.color = '#2ba640';
+            setSuccess(btn);
           } else {
             var errMsg = (response && response.error) || 'Failed';
-            showError(btn, errMsg);
+            setError(btn, errMsg);
             showToast(errMsg, 'error');
+            setTimeout(function () { resetButton(btn); }, 2500);
           }
-          resetAfterDelay(btn);
         }
       );
     });
@@ -114,49 +158,13 @@
     return btn;
   }
 
-  function showError(btn, msg) {
-    btn.style.color = '#ff4444';
-    btn.title = msg;
-  }
-
-  function resetAfterDelay(btn) {
-    setTimeout(function () {
-      btn.innerHTML = SVG_PLUS;
-      btn.style.color = '#909090';
-      btn.style.background = 'transparent';
-      btn.style.pointerEvents = '';
-      btn.title = 'Add to playlist';
-    }, 2000);
-  }
-
-  function cleanVideoUrl(url) {
-    var u = new URL(url);
-    var videoId = u.searchParams.get('v');
-    if (videoId) return 'https://www.youtube.com/watch?v=' + videoId;
-    var shortsMatch = u.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]{11})/);
-    if (shortsMatch) return 'https://www.youtube.com/watch?v=' + shortsMatch[1];
-    return url;
-  }
-
-  function getVideoUrl(el) {
-    var link = el.querySelector('a#video-title, a#thumbnail, a.ytd-thumbnail');
-    if (link && link.href && link.href.indexOf('/watch') !== -1) {
-      return cleanVideoUrl(link.href);
+  function injectOnThumbnail(container, videoUrl) {
+    if (!container || container.querySelector('.' + BTN_CLASS)) return;
+    var cs = getComputedStyle(container);
+    if (cs.position === 'static') {
+      container.style.position = 'relative';
     }
-    return null;
-  }
-
-  function injectButton(container, videoUrl) {
-    if (container.querySelector('.' + BTN_CLASS)) return;
-    container.style.display = 'flex';
-    container.style.alignItems = 'center';
-    var btn = createButton(videoUrl);
-    var wrapper = document.createElement('span');
-    wrapper.style.display = 'inline-flex';
-    wrapper.style.alignItems = 'center';
-    wrapper.style.flexShrink = '0';
-    wrapper.appendChild(btn);
-    container.appendChild(wrapper);
+    container.appendChild(createOverlayButton(videoUrl));
   }
 
   function injectMainVideo() {
@@ -165,37 +173,70 @@
     );
     if (titleEl) {
       var h1 = titleEl.closest('h1');
-      if (h1) {
-        injectButton(h1, cleanVideoUrl(window.location.href));
+      if (h1 && !h1.querySelector('.' + BTN_CLASS)) {
+        h1.style.display = 'flex';
+        h1.style.alignItems = 'center';
+        var wrapper = document.createElement('span');
+        wrapper.style.display = 'inline-flex';
+        wrapper.style.alignItems = 'center';
+        wrapper.style.flexShrink = '0';
+        wrapper.style.marginLeft = '8px';
+        var btn = createOverlayButton(cleanVideoUrl(window.location.href));
+        btn.style.position = 'static';
+        wrapper.appendChild(btn);
+        h1.appendChild(wrapper);
       }
     }
   }
 
-  function injectSuggestedVideos() {
-    var renderers = document.querySelectorAll(
-      'ytd-compact-video-renderer, ytd-video-renderer, ytd-playlist-video-renderer, ytd-rich-item-renderer, ytd-grid-video-renderer'
-    );
-    for (var i = 0; i < renderers.length; i++) {
-      var r = renderers[i];
-      var videoUrl = getVideoUrl(r);
-      if (!videoUrl) continue;
+  function injectOnThumbnails() {
+    // Strategy 1: Standard thumbnail links in video renderers
+    var thumbLinks = document.querySelectorAll('a#thumbnail');
+    for (var i = 0; i < thumbLinks.length; i++) {
+      var link = thumbLinks[i];
+      if (!link.href || link.href.indexOf('/watch') === -1) continue;
+      injectOnThumbnail(link, cleanVideoUrl(link.href));
+    }
 
-      var titleEl = r.querySelector('#video-title');
-      if (!titleEl) continue;
-
-      if (r.querySelector('.' + BTN_CLASS)) continue;
-
-      var titleParent = titleEl.parentElement;
-      if (titleParent) {
-        injectButton(titleParent, videoUrl);
+    // Strategy 2: yt-lockup-view-model (playlist page, new layout)
+    var lockups = document.querySelectorAll('yt-lockup-view-model');
+    for (var j = 0; j < lockups.length; j++) {
+      var lockup = lockups[j];
+      var linkInLockup = lockup.querySelector('a[href*="/watch"]');
+      if (!linkInLockup) continue;
+      var thumbContainer = lockup.querySelector('yt-thumbnail-view-model > div, yt-thumbnail-view-model');
+      if (!thumbContainer) {
+        // fallback: find the img and go up
+        var img = lockup.querySelector('yt-thumbnail-view-model img');
+        if (img) thumbContainer = img.closest('yt-thumbnail-view-model');
       }
+      if (!thumbContainer) continue;
+      injectOnThumbnail(thumbContainer, cleanVideoUrl(linkInLockup.href));
+    }
+
+    // Strategy 3: yt-thumbnail-view-model in other contexts
+    var thumbModels = document.querySelectorAll('yt-thumbnail-view-model');
+    for (var k = 0; k < thumbModels.length; k++) {
+      var tm = thumbModels[k];
+      if (tm.querySelector('.' + BTN_CLASS)) continue;
+      // Walk up to find the link with /watch
+      var parentLink = tm.closest('a[href*="/watch"]');
+      if (!parentLink) continue;
+      var div = tm.querySelector('div');
+      injectOnThumbnail(div || tm, cleanVideoUrl(parentLink.href));
     }
   }
 
   function injectAll() {
     injectMainVideo();
-    injectSuggestedVideos();
+    injectOnThumbnails();
   }
+
+  // Inject spinner keyframes once
+  var styleEl = document.createElement('style');
+  styleEl.textContent =
+    '@keyframes __yt_spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+  document.head.appendChild(styleEl);
 
   injectAll();
 
