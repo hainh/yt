@@ -97,10 +97,12 @@
               if (err.name === 'NotAllowedError') {
                 const retry = () => {
                   document.removeEventListener('click', retry);
+                  document.removeEventListener('mousemove', retry);
                   document.removeEventListener('keydown', retry);
                   doPlay();
                 };
                 document.addEventListener('click', retry, { once: true });
+                document.addEventListener('mousemove', retry, { once: true });
                 document.addEventListener('keydown', retry, { once: true });
               } else {
                 this._emit('error', { message: err.message });
@@ -165,7 +167,7 @@
     document.addEventListener('click', () => {
       clickedResolve();
     });
-    document.addEventListener('mousemove', (e) => {
+    document.addEventListener('mousemove', () => {
       clickedResolve();
     });
     document.addEventListener('keydown', () => {
@@ -236,6 +238,7 @@
       if (idx === -1 || idx >= playlist.length - 1) {
         if (loop && playlist.length > 0) {
           currentItem = playlist[0];
+          playingVideoId = null;
           playVideo(currentItem);
           renderQueue();
           return;

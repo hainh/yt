@@ -1,12 +1,28 @@
 import { spawn } from "child_process";
 import { existsSync } from "fs";
 import { readdir } from 'fs/promises';
-import {  } from 'path';
+import { join } from 'path';
+import { homedir } from 'os';
 
 const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`
 
+function findYtDlp(): string {
+  const candidates = [
+    join(homedir(), '.local', 'bin', 'yt-dlp'),
+    '/usr/local/bin/yt-dlp',
+    '/usr/bin/yt-dlp',
+    'yt-dlp',
+  ];
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  return 'yt-dlp';
+}
+
+const ytDlp = findYtDlp();
+
 export async function downloadVideo(id: string) {
-  const { stdout } = await run('yt-dlp', ['-j', ytUrl(id)]);
+  const { stdout } = await run(ytDlp, ['-j', ytUrl(id)]);
   const { duration, title, thumbnail } = JSON.parse(stdout);
   if (+duration > 600) {
     throw new Error('Video duration is too long');
@@ -31,7 +47,7 @@ export async function downloadVideoById(id: string) {
   const output = `public/videos/${id}`;
   const url = ytUrl(id);
   console.log('downloading video', url, 'to', output);
-  await run('yt-dlp', ['-f', 'bestvideo[height<=360]+bestaudio/best[height<=360]', '-o', output, url], true);
+  await run(ytDlp, ['-f', 'bestvideo[height<=360]+bestaudio/best[height<=360]', '-o', output, url], true);
 }
 
 async function getVideoById(id: string) {
