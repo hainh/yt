@@ -1,6 +1,8 @@
 import express, { Request, Response, NextFunction } from "express";
 import path from "path";
+import fs from "fs";
 import { randomUUID } from "crypto";
+import archiver from "archiver";
 import {
   getPlaylist,
   addToPlaylist,
@@ -100,6 +102,23 @@ app.put("/api/playlist/reorder", sessionMiddleware, (req: Request, res: Response
 app.delete("/api/playlist", sessionMiddleware, (_req: Request, res: Response) => {
   clearPlaylist();
   res.status(204).send();
+});
+
+app.get("/api/extension", (_req: Request, res: Response) => {
+  const extDir = path.join(__dirname, "..", "ext");
+  if (!fs.existsSync(extDir)) {
+    res.status(404).json({ error: "extension directory not found" });
+    return;
+  }
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", "attachment; filename=\"yt-extension.zip\"");
+  const archive = archiver("zip", { zlib: { level: 9 } });
+  archive.on("error", (_err: Error) => {
+    res.status(500).end();
+  });
+  archive.pipe(res);
+  archive.directory(extDir, "yt-playlist-ext");
+  archive.finalize();
 });
 
 app.get("/health", (_req: Request, res: Response) => {

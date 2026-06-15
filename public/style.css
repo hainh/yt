@@ -16,9 +16,33 @@ body {
   margin: 0 auto;
 }
 
-h1 {
-  font-size: 1.25rem;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 12px;
+}
+
+.header h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.btn-ext {
+  padding: 6px 14px;
+  border: 1px solid #065fd4;
+  border-radius: 6px;
+  background: transparent;
+  color: #065fd4;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-ext:hover {
+  background: rgba(6, 95, 212, 0.15);
 }
 
 .player-wrap {
