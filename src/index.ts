@@ -117,7 +117,21 @@ app.get("/api/extension", (_req: Request, res: Response) => {
     res.status(500).end();
   });
   archive.pipe(res);
-  archive.directory(extDir, "yt-playlist-ext");
+
+  function walkDir(dir: string, prefix: string) {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      const archivePath = prefix ? path.join(prefix, entry.name) : entry.name;
+      if (entry.isDirectory()) {
+        walkDir(fullPath, archivePath);
+      } else {
+        archive.file(fullPath, { name: archivePath });
+      }
+    }
+  }
+
+  walkDir(extDir, "yt-playlist-ext");
   archive.finalize();
 });
 
