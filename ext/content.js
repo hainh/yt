@@ -167,31 +167,37 @@
     container.appendChild(createOverlayButton(videoUrl));
   }
 
+  var lastMainVideoUrl = null;
+
   function injectMainVideo() {
+    var videoUrl = cleanVideoUrl(window.location.href);
     var titleEl = document.querySelector(
       'h1.ytd-watch-metadata yt-formatted-string, h1.style-scope.ytd-watch-metadata yt-formatted-string'
     );
-    if (titleEl) {
-      var h1 = titleEl.closest('h1');
-      if (h1) {
-        var existingBtn = h1.querySelector('.' + BTN_CLASS);
-        if (existingBtn) {
-          resetButton(existingBtn);
-        } else {
-          h1.style.display = 'flex';
-          h1.style.alignItems = 'center';
-          var wrapper = document.createElement('span');
-          wrapper.style.display = 'inline-flex';
-          wrapper.style.alignItems = 'center';
-          wrapper.style.flexShrink = '0';
-          wrapper.style.marginLeft = '8px';
-          var btn = createOverlayButton(cleanVideoUrl(window.location.href));
-          btn.style.position = 'static';
-          wrapper.appendChild(btn);
-          h1.appendChild(wrapper);
-        }
-      }
+    if (!titleEl) return;
+    var h1 = titleEl.closest('h1');
+    if (!h1) return;
+
+    if (videoUrl === lastMainVideoUrl) return;
+    lastMainVideoUrl = videoUrl;
+
+    var existingBtn = h1.querySelector('.' + BTN_CLASS);
+    if (existingBtn && existingBtn.parentNode) {
+      existingBtn.parentNode.remove();
     }
+    if (h1.style.display !== 'flex') {
+      h1.style.display = 'flex';
+      h1.style.alignItems = 'center';
+    }
+    var wrapper = document.createElement('span');
+    wrapper.style.display = 'inline-flex';
+    wrapper.style.alignItems = 'center';
+    wrapper.style.flexShrink = '0';
+    wrapper.style.marginLeft = '8px';
+    var btn = createOverlayButton(videoUrl);
+    btn.style.position = 'static';
+    wrapper.appendChild(btn);
+    h1.appendChild(wrapper);
   }
 
   function injectOnThumbnails() {
