@@ -348,7 +348,7 @@
         li.appendChild(title);
         const btn = document.createElement("button");
         btn.className = "btn-remove";
-        btn.textContent = "Xóa";
+        btn.textContent = "Xoá";
         btn.type = "button";
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -369,7 +369,7 @@
       const wasCurrent = currentItem && currentItem.id === id;
       try {
         const r = await fetch(API + "/" + encodeURIComponent(id), { method: "DELETE", credentials: "include" });
-        if (!r.ok) throw new Error("Xóa thất bại.");
+        if (!r.ok) throw new Error("Xoá thất bại.");
         if (wasCurrent) {
           currentItem = null;
         }
@@ -378,7 +378,7 @@
           playNext();
         }
       } catch (err) {
-        alert(err.message || "Xóa thất bại.");
+        alert(err.message || "Xoá thất bại.");
       }
     }
 

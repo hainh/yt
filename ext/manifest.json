@@ -4,6 +4,7 @@
     "version": "1.0.0",
     "description": "Add YouTube videos to playlist with one click",
     "action": {
+        "default_popup": "popup.html",
         "default_icon": {
             "16": "images/icon16.png",
             "32": "images/icon32.png",
@@ -22,7 +23,9 @@
         "storage"
     ],
     "host_permissions": [
-        "https://www.youtube.com/*"
+        "https://www.youtube.com/*",
+        "http://192.168.0.165:9080/*",
+        "http://localhost:9080/*"
     ],
     "background": {
         "service_worker": "background.js"

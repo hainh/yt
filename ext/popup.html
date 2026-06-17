@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 380px;
+      max-height: 560px;
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      font-size: 13px;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid #222;
+      position: sticky;
+      top: 0;
+      background: #111;
+      z-index: 10;
+    }
+    .header h1 { font-size: 14px; font-weight: 600; }
+    .btn-open {
+      padding: 4px 10px;
+      border: 1px solid #065fd4;
+      border-radius: 4px;
+      background: transparent;
+      color: #065fd4;
+      font-size: 11px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-open:hover { background: rgba(6, 95, 212, 0.15); }
+    .queue { padding: 6px 10px 10px; }
+    .queue ul { list-style: none; }
+    .queue li {
+      padding: 6px 8px;
+      background: #1a1a1a;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: grab;
+      transition: transform 0.12s, opacity 0.12s;
+    }
+    .queue li.dragging { opacity: 0.35; }
+    .queue li.drag-over {
+      transform: scale(1.015);
+      border: 1px dashed #065fd4;
+    }
+    .queue li.playing {
+      border-left: 3px solid #065fd4;
+    }
+    .queue .thumb {
+      width: 80px;
+      height: 45px;
+      object-fit: cover;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .queue .title {
+      flex: 1;
+      font-size: 12px;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .queue .btn-remove {
+      padding: 4px 8px;
+      border: none;
+      border-radius: 3px;
+      background: #c00;
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .queue .btn-remove:hover { background: #a00; }
+    .empty {
+      color: #555;
+      padding: 24px 0;
+      text-align: center;
+      font-size: 12px;
+    }
+    .error-msg {
+      color: #c62828;
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .refresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px 8px;
+    }
+    .refresh-bar .count { color: #666; font-size: 11px; }
+    .btn-refresh {
+      padding: 3px 8px;
+      border: 1px solid #333;
+      border-radius: 3px;
+      background: transparent;
+      color: #888;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .btn-refresh:hover { color: #ccc; border-color: #555; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Playlist</h1>
+    <a class="btn-open" href="http://192.168.0.165:9080" target="_blank">Mở app</a>
+  </div>
+  <div class="refresh-bar">
+    <span class="count" id="count"></span>
+    <button class="btn-refresh" id="refreshBtn">F5</button>
+  </div>
+  <div class="queue">
+    <ul id="queueList"></ul>
+    <p class="empty" id="emptyMsg">Chưa có video</p>
+  </div>
+  <div class="error-msg" id="errorMsg" style="display:none"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
